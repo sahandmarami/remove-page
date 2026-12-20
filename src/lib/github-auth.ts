@@ -72,13 +72,14 @@ export function buildAppManifest(): { name: string; payload: string } {
 }
 
 /**
- * URL of the OAuth relay (a tiny Cloudflare Worker — see download/gh-oauth-worker).
+ * URL of the OAuth relay (a tiny Cloudflare Worker — remove-page-auth2).
  * GitHub's popup OAuth needs the client_secret exchanged somewhere that is NOT
  * the browser; GitHub Pages can't do it and github.com blocks direct browser
- * calls. Empty string hides the popup button until a relay is deployed and
- * its URL is placed here.
+ * calls. Can be overridden at build time via NEXT_PUBLIC_GH_OAUTH_WORKER.
  */
-export const GH_OAUTH_WORKER = (process.env.NEXT_PUBLIC_GH_OAUTH_WORKER || "").trim();
+export const GH_OAUTH_WORKER = (
+  process.env.NEXT_PUBLIC_GH_OAUTH_WORKER || "https://remove-page-auth2.sahandmarami.workers.dev"
+).trim();
 
 /* ------------------------------------------------------------------ */
 /* popup login (relay worker configured)                              */
