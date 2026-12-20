@@ -1,26 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 
 /**
- * 404 page — also handles the legacy GitHub-Pages paths:
- * after the custom domain went live the site moved from
- * sahandmarami.github.io/remove-page/…  →  removepage.kdns.fr/…
- * so old links (and cached service workers) get redirected to the root.
+ * 404 page — the site lives at sahandmarami.github.io/remove-page/
+ * (GitHub Pages project site), so all paths stay under /remove-page/
+ * and no legacy-root redirect is needed anymore.
  */
 export default function NotFound() {
-  useEffect(() => {
-    const path = window.location.pathname;
-    const m = path.match(/^\/remove-page\/?(.*)$/);
-    if (m) {
-      const rest = m[1] || "";
-      window.location.replace(
-        "/" + rest + window.location.search + window.location.hash
-      );
-    }
-  }, []);
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="select-none text-5xl font-extrabold tracking-tight">۴۰۴</p>
