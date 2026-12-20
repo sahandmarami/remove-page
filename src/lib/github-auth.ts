@@ -78,7 +78,7 @@ export function buildAppManifest(): { name: string; payload: string } {
  * calls. Empty string hides the popup button until a relay is deployed and
  * its URL is placed here.
  */
-export const GH_OAUTH_WORKER = "";
+export const GH_OAUTH_WORKER = (process.env.NEXT_PUBLIC_GH_OAUTH_WORKER || "").trim();
 
 /* ------------------------------------------------------------------ */
 /* popup login (relay worker configured)                              */
