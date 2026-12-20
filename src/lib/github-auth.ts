@@ -81,12 +81,20 @@ export const GH_OAUTH_WORKER = (
   process.env.NEXT_PUBLIC_GH_OAUTH_WORKER || "https://remove-page-auth2.sahandmarami.workers.dev"
 ).trim();
 
+/**
+ * Client ID of our GitHub app — public by design (mirrors the worker's
+ * GH_CLIENT_ID env var). Keeping it here lets the popup open GitHub's
+ * authorize page DIRECTLY, so the relay (workers.dev — unstable on some
+ * networks, e.g. Iran) is only needed for the single /exchange call.
+ */
+export const GH_OAUTH_CLIENT_ID = "Iv23liSHCxjbvHuzBIbb";
+
 /* ------------------------------------------------------------------ */
 /* popup login (relay worker configured)                              */
 /* ------------------------------------------------------------------ */
 
-/** open the relay popup; resolves with the session the receiver posts back */
-export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
+/** open GitHub's authorize page in a popup; resolves with the session the receiver posts back */
+export function openGitHubPopup(): Promise<GHSession> {
   return new Promise((resolve, reject) => {
     const state = crypto.randomUUID().replace(/-/g, "");
     try {
@@ -98,8 +106,9 @@ export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
     const h = 680;
     const x = Math.max(0, (window.screen.width - w) / 2);
     const y = Math.max(0, (window.screen.height - h) / 2);
+    // straight to GitHub — the relay is NOT involved in this first hop
     const popup = window.open(
-      `${workerUrl.replace(/\/+$/, "")}/authorize?state=${state}`,
+      `https://github.com/login/oauth/authorize?client_id=${GH_OAUTH_CLIENT_ID}&state=${state}`,
       "gh-auth",
       `popup=yes,width=${w},height=${h},left=${x},top=${y}`
     );
@@ -133,21 +142,31 @@ export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
   });
 }
 
-/** hand the OAuth code to the relay worker (which holds the client_secret) */
+/** hand the OAuth code to the relay worker (which holds the client_secret);
+ *  workers.dev is flaky on some networks, so a transient failure is retried */
 export async function exchangeAuthCode(
   workerUrl: string,
   code: string,
   state: string
 ): Promise<GHSession> {
-  let res: Response;
-  try {
-    res = await fetch(`${workerUrl.replace(/\/+$/, "")}/exchange`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code, state }),
-    });
-  } catch {
-    throw new Error("اتصال به واسط ورود برقرار نشد — اینترنت را چک کن و دوباره امتحان کن");
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((r) => window.setTimeout(r, 900 * attempt));
+    try {
+      res = await fetch(`${workerUrl.replace(/\/+$/, "")}/exchange`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code, state }),
+      });
+      break;
+    } catch {
+      /* transient network failure — retry */
+    }
+  }
+  if (!res) {
+    throw new Error(
+      "اتصال به واسط ورود برقرار نشد — فیلترشکن را روشن یا اینترنت را عوض کن و دوباره امتحان کن"
+    );
   }
   const d = (await res.json().catch(() => null)) as {
     session?: GHSession;

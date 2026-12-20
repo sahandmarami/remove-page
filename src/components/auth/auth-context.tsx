@@ -14,7 +14,6 @@ import {
   loadSession,
   openGitHubPopup,
   saveSession,
-  GH_OAUTH_WORKER,
   type GHSession,
   type GHUser,
 } from "@/lib/github-auth";
@@ -61,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithPopup = useCallback(async () => {
-    const next = await openGitHubPopup(GH_OAUTH_WORKER);
+    const next = await openGitHubPopup();
     saveSession(next);
     setSession(next);
     return next.user;
