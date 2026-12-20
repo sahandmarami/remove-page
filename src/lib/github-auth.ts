@@ -27,6 +27,55 @@ const STORAGE_KEY = "remove-page-auth";
 export const GH_TOKEN_URL =
   "https://github.com/settings/tokens/new?description=Remove%20Page%20Login";
 
+/**
+ * URL of the OAuth relay (a tiny Cloudflare Worker — see download/gh-oauth-worker).
+ * GitHub's one-click popup OAuth needs the client_secret exchanged somewhere
+ * that is NOT the browser; GitHub Pages can't do it and github.com blocks
+ * direct browser calls. Empty string hides the popup button until a relay
+ * is deployed and its URL is placed here.
+ */
+export const GH_OAUTH_WORKER = "";
+
+const POPUP_MSG = "remove-page:gh-auth";
+
+/** one-click popup login through the relay worker (GH_OAUTH_WORKER).
+ *  resolves with the verified session posted back by the worker */
+export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
+  return new Promise((resolve, reject) => {
+    const w = Math.min(520, window.screen.width - 40);
+    const h = 680;
+    const x = Math.max(0, (window.screen.width - w) / 2);
+    const y = Math.max(0, (window.screen.height - h) / 2);
+    const popup = window.open(
+      `${workerUrl.replace(/\/$/, "")}/authorize`,
+      "gh-auth",
+      `popup=yes,width=${w},height=${h},left=${x},top=${y}`
+    );
+    if (!popup) {
+      reject(new Error("مرورگر پاپ‌آپ را بست — اجازه‌ی پاپ‌آپ را بده و دوباره امتحان کن"));
+      return;
+    }
+    const onMsg = (ev: MessageEvent) => {
+      if (ev.origin !== new URL(workerUrl).origin) return;
+      const d = ev.data as { type?: string; session?: GHSession };
+      if (d?.type !== POPUP_MSG || !d.session?.user?.login || !d.session?.token) return;
+      cleanup();
+      resolve(d.session);
+    };
+    const timer = window.setInterval(() => {
+      if (popup.closed) {
+        cleanup();
+        reject(new Error("ورود لغو شد"));
+      }
+    }, 500);
+    function cleanup() {
+      window.removeEventListener("message", onMsg);
+      window.clearInterval(timer);
+    }
+    window.addEventListener("message", onMsg);
+  });
+}
+
 /** read the persisted session; returns null when missing/corrupted/legacy */
 export function loadSession(): GHSession | null {
   if (typeof window === "undefined") return null;

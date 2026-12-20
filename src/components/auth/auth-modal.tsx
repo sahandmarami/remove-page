@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth/auth-context";
-import { GH_TOKEN_URL } from "@/lib/github-auth";
+import { GH_OAUTH_WORKER, GH_TOKEN_URL } from "@/lib/github-auth";
 
 /** static-export basePath — empty in dev */
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -26,9 +26,10 @@ const STEPS = [
 /** single-step GitHub login: create a zero-scope token on GitHub, paste it here.
  *  the token is validated against api.github.com and stored only in the browser */
 export function AuthModal() {
-  const { authOpen, closeAuth, signInWithToken } = useAuth();
+  const { authOpen, closeAuth, signInWithToken, signInWithPopup } = useAuth();
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
+  const [popupBusy, setPopupBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function close() {
@@ -54,6 +55,20 @@ export function AuthModal() {
       setError(err instanceof Error ? err.message : "ورود ناموفق بود — دوباره امتحان کن");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function doPopupLogin() {
+    setPopupBusy(true);
+    setError(null);
+    try {
+      const u = await signInWithPopup();
+      toast.success(`خوش آمدی، ${u.login}!`);
+      closeAuth();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ورود ناموفق بود — دوباره امتحان کن");
+    } finally {
+      setPopupBusy(false);
     }
   }
 
@@ -109,6 +124,23 @@ export function AuthModal() {
           )}
 
           <form onSubmit={doLogin} className="space-y-3.5">
+            {/* one-click popup login — visible only when an OAuth relay is deployed */}
+            {GH_OAUTH_WORKER && (
+              <button
+                type="button"
+                onClick={doPopupLogin}
+                disabled={popupBusy || busy}
+                className="btn-shine metallic-gradient flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+              >
+                {popupBusy ? (
+                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                ) : (
+                  <Github className="h-4.5 w-4.5" />
+                )}
+                ورود سریع با گیت‌هاب
+              </button>
+            )}
+
             {/* open the token-creation page */}
             <a
               href={GH_TOKEN_URL}
