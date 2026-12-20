@@ -1,11 +1,16 @@
 /**
  * GitHub-based identity for a fully static site.
  *
- * There is no backend on GitHub Pages, so "login" is built on GitHub itself:
- * the visitor creates a zero-scope personal access token (which proves their
- * GitHub identity), the token is validated against api.github.com and then
- * kept in localStorage only. Nothing ever leaves the browser except calls to
- * api.github.com — no server, no third party, no email flows.
+ * Two sign-in paths, both built on GitHub itself:
+ *  1. token login — visitor creates a zero-scope personal access token,
+ *     validated against api.github.com and kept in localStorage only;
+ *  2. one-click popup login (once a relay worker is configured) —
+ *     GitHub redirects the popup back to THIS site with ?code&state,
+ *     the site hands the code to the relay worker (/exchange) which holds
+ *     the client_secret, and the verified session comes back by postMessage.
+ *
+ * The same file also carries the one-click GitHub App creation manifest
+ * (see auth-receiver.tsx) so the owner never has to fill GitHub forms.
  */
 
 export type GHUser = {
@@ -17,37 +22,63 @@ export type GHUser = {
 
 export type GHSession = {
   user: GHUser;
-  /** zero-scope personal access token — only ever sent to api.github.com */
+  /** user access token (ghu_/ghp_) — only ever sent to api.github.com */
   token: string;
 };
 
 const STORAGE_KEY = "remove-page-auth";
+const STATE_KEY = "remove-page-gh-state";
+const POPUP_MSG = "remove-page:gh-auth";
 
 /** where the "create token" button sends people (classic token, NO scopes) */
 export const GH_TOKEN_URL =
   "https://github.com/settings/tokens/new?description=Remove%20Page%20Login";
 
+/** the OAuth callback registered on the GitHub App (this site's root) */
+export const SITE_CALLBACK = "https://sahandmarami.github.io/remove-page/";
+
+/** pre-filled GitHub App for the one-click manifest creation flow */
+export const APP_MANIFEST = {
+  name: "Remove Page Login",
+  url: SITE_CALLBACK,
+  hook_attributes: { url: SITE_CALLBACK, active: false },
+  redirect_url: SITE_CALLBACK,
+  callback_urls: [SITE_CALLBACK],
+  setup_url: SITE_CALLBACK,
+  setup_on_update: false,
+  public: true,
+  default_permissions: {},
+  default_events: [],
+};
+
 /**
  * URL of the OAuth relay (a tiny Cloudflare Worker — see download/gh-oauth-worker).
- * GitHub's one-click popup OAuth needs the client_secret exchanged somewhere
- * that is NOT the browser; GitHub Pages can't do it and github.com blocks
- * direct browser calls. Empty string hides the popup button until a relay
- * is deployed and its URL is placed here.
+ * GitHub's popup OAuth needs the client_secret exchanged somewhere that is NOT
+ * the browser; GitHub Pages can't do it and github.com blocks direct browser
+ * calls. Empty string hides the popup button until a relay is deployed and
+ * its URL is placed here.
  */
 export const GH_OAUTH_WORKER = "";
 
-const POPUP_MSG = "remove-page:gh-auth";
+/* ------------------------------------------------------------------ */
+/* popup login (relay worker configured)                              */
+/* ------------------------------------------------------------------ */
 
-/** one-click popup login through the relay worker (GH_OAUTH_WORKER).
- *  resolves with the verified session posted back by the worker */
+/** open the relay popup; resolves with the session the receiver posts back */
 export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
   return new Promise((resolve, reject) => {
+    const state = crypto.randomUUID().replace(/-/g, "");
+    try {
+      window.localStorage.setItem(STATE_KEY, state);
+    } catch {
+      /* ignore */
+    }
     const w = Math.min(520, window.screen.width - 40);
     const h = 680;
     const x = Math.max(0, (window.screen.width - w) / 2);
     const y = Math.max(0, (window.screen.height - h) / 2);
     const popup = window.open(
-      `${workerUrl.replace(/\/$/, "")}/authorize`,
+      `${workerUrl.replace(/\/+$/, "")}/authorize?state=${state}`,
       "gh-auth",
       `popup=yes,width=${w},height=${h},left=${x},top=${y}`
     );
@@ -56,11 +87,16 @@ export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
       return;
     }
     const onMsg = (ev: MessageEvent) => {
-      if (ev.origin !== new URL(workerUrl).origin) return;
-      const d = ev.data as { type?: string; session?: GHSession };
-      if (d?.type !== POPUP_MSG || !d.session?.user?.login || !d.session?.token) return;
+      // the popup is OUR OWN site page (it landed back on SITE_CALLBACK)
+      if (ev.source !== popup || ev.origin !== window.location.origin) return;
+      const d = ev.data as { type?: string; session?: GHSession; error?: string };
+      if (d?.type !== POPUP_MSG) return;
       cleanup();
-      resolve(d.session);
+      if (d.session?.user?.login && d.session?.token) {
+        resolve(d.session);
+      } else {
+        reject(new Error(d.error ?? "ورود ناموفق بود — دوباره امتحان کن"));
+      }
     };
     const timer = window.setInterval(() => {
       if (popup.closed) {
@@ -75,6 +111,99 @@ export function openGitHubPopup(workerUrl: string): Promise<GHSession> {
     window.addEventListener("message", onMsg);
   });
 }
+
+/** hand the OAuth code to the relay worker (which holds the client_secret) */
+export async function exchangeAuthCode(
+  workerUrl: string,
+  code: string,
+  state: string
+): Promise<GHSession> {
+  let res: Response;
+  try {
+    res = await fetch(`${workerUrl.replace(/\/+$/, "")}/exchange`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code, state }),
+    });
+  } catch {
+    throw new Error("اتصال به واسط ورود برقرار نشد — اینترنت را چک کن و دوباره امتحان کن");
+  }
+  const d = (await res.json().catch(() => null)) as {
+    session?: GHSession;
+    error?: string;
+  } | null;
+  if (!res.ok || !d?.session?.user?.login || !d.session.token) {
+    throw new Error(d?.error ?? "تبادل کد ورود ناموفق بود — دوباره امتحان کن");
+  }
+  return d.session;
+}
+
+/* ------------------------------------------------------------------ */
+/* one-click GitHub App creation (manifest flow)                      */
+/* ------------------------------------------------------------------ */
+
+export type AppCredentials = {
+  client_id: string;
+  client_secret: string;
+  slug: string;
+  html_url: string;
+};
+
+/** trade the ?code= returned after app creation for the app credentials */
+export async function exchangeAppCode(code: string): Promise<AppCredentials> {
+  let res: Response;
+  try {
+    res = await fetch(`https://api.github.com/app-manifests/${code}/conversions`, {
+      method: "POST",
+      headers: {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+  } catch {
+    throw new Error("اتصال به گیت‌هاب برقرار نشد — دوباره امتحان کن");
+  }
+  const d = (await res.json().catch(() => null)) as {
+    client_id?: unknown;
+    client_secret?: unknown;
+    slug?: unknown;
+    html_url?: unknown;
+  } | null;
+  if (!res.ok || typeof d?.client_id !== "string" || typeof d?.client_secret !== "string") {
+    throw new Error("تبادل کد ساخت اپ ناموفق بود — یک‌بار دیگر از اول تلاش کن");
+  }
+  return {
+    client_id: d.client_id,
+    client_secret: d.client_secret,
+    slug: typeof d.slug === "string" ? d.slug : "",
+    html_url: typeof d.html_url === "string" ? d.html_url : "",
+  };
+}
+
+/** the expected ?state= for the popup flow (null when no login is in flight) */
+export function popPendingState(): string | null {
+  try {
+    const s = window.localStorage.getItem(STATE_KEY);
+    window.localStorage.removeItem(STATE_KEY);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** hand a finished session from the popup to its opener and close */
+export function finishPopup(session: GHSession, error?: string): void {
+  try {
+    window.opener?.postMessage({ type: POPUP_MSG, session, error }, window.location.origin);
+  } catch {
+    /* ignore */
+  }
+  window.setTimeout(() => window.close(), 900);
+}
+
+/* ------------------------------------------------------------------ */
+/* token login + session storage                                      */
+/* ------------------------------------------------------------------ */
 
 /** read the persisted session; returns null when missing/corrupted/legacy */
 export function loadSession(): GHSession | null {

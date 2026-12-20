@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SwRegister } from "@/components/sw-register";
 import { AuthProvider } from "@/components/auth/auth-context";
 import { AuthModal } from "@/components/auth/auth-modal";
+import { AuthReceiver } from "@/components/auth/auth-receiver";
 
 /** static-export basePath (e.g. "/remove-page" on GitHub Pages) — empty in dev */
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -74,6 +75,8 @@ export default function RootLayout({
           <AuthProvider>
             {children}
             <AuthModal />
+            {/* OAuth return / app-creation receiver (renders nothing on normal visits) */}
+            <AuthReceiver />
           </AuthProvider>
           <Toaster position="bottom-center" dir="rtl" expand={false} richColors closeButton />
           <SwRegister />
