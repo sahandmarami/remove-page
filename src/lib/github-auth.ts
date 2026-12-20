@@ -11,6 +11,8 @@
  *
  * The same file also carries the one-click GitHub App creation manifest
  * (see auth-receiver.tsx) so the owner never has to fill GitHub forms.
+ * The creation return (?code + APP_MANIFEST_STATE) is classified in
+ * auth-receiver.tsx BEFORE popup-login returns are checked.
  */
 
 export type GHUser = {
@@ -37,19 +39,37 @@ export const GH_TOKEN_URL =
 /** the OAuth callback registered on the GitHub App (this site's root) */
 export const SITE_CALLBACK = "https://sahandmarami.github.io/remove-page/";
 
-/** pre-filled GitHub App for the one-click manifest creation flow */
-export const APP_MANIFEST = {
-  name: "Remove Page Login",
-  url: SITE_CALLBACK,
-  hook_attributes: { url: SITE_CALLBACK, active: false },
-  redirect_url: SITE_CALLBACK,
-  callback_urls: [SITE_CALLBACK],
-  setup_url: SITE_CALLBACK,
-  setup_on_update: false,
-  public: true,
-  default_permissions: {},
-  default_events: [],
-};
+/**
+ * Marker state echoed back by GitHub when the app-creation manifest flow
+ * returns to the site. Distinguishes "?code&state" app-creation redirects
+ * from popup-login redirects (which carry a random session state).
+ */
+export const APP_MANIFEST_STATE = "remove-page-manifest";
+
+/**
+ * Manifest for the one-click GitHub App creation (github.com/settings/apps/new).
+ * GitHub App names are globally unique — a short random suffix keeps the
+ * flow re-runnable even if an earlier attempt already took the name.
+ */
+export function buildAppManifest(): { name: string; payload: string } {
+  const suffix = Math.random().toString(36).slice(2, 6);
+  const name = `Remove Page Login-${suffix}`;
+  return {
+    name,
+    payload: JSON.stringify({
+      name,
+      url: SITE_CALLBACK,
+      hook_attributes: { url: SITE_CALLBACK, active: false },
+      redirect_url: SITE_CALLBACK,
+      callback_urls: [SITE_CALLBACK],
+      setup_url: SITE_CALLBACK,
+      setup_on_update: false,
+      public: true,
+      default_permissions: {},
+      default_events: [],
+    }),
+  };
+}
 
 /**
  * URL of the OAuth relay (a tiny Cloudflare Worker — see download/gh-oauth-worker).

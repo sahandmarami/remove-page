@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Loader2, ShieldCheck, X, XCircle } from "lucide-react";
 import {
-  APP_MANIFEST,
+  APP_MANIFEST_STATE,
+  buildAppManifest,
   GH_OAUTH_WORKER,
   exchangeAppCode,
   exchangeAuthCode,
@@ -17,7 +18,7 @@ import {
 type Mode =
   | { kind: "none" }
   | { kind: "auth"; code: string; state: string }
-  | { kind: "created"; creds: AppCredentials | null; error: string | null }
+  | { kind: "created"; code: string; creds: AppCredentials | null; error: string | null }
   | { kind: "setup" };
 
 function clearQuery() {
@@ -70,6 +71,7 @@ export function AuthReceiver() {
   const [authDone, setAuthDone] = useState<GHSession | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [manifest] = useState(() => buildAppManifest());
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -83,15 +85,18 @@ export function AuthReceiver() {
       return;
     }
 
-    if (code && state) {
+    // app-creation return: GitHub echoes the manifest marker state back
+    // (older redirects carried no state at all). Must be checked BEFORE the
+    // generic "code + state" popup-login branch below.
+    if (code && (!state || state === APP_MANIFEST_STATE)) {
       clearQuery();
-      setMode({ kind: "auth", code, state });
+      setMode({ kind: "created", code, creds: null, error: null });
       return;
     }
 
-    if (code) {
+    if (code && state) {
       clearQuery();
-      setMode({ kind: "created", creds: null, error: null });
+      setMode({ kind: "auth", code, state });
       return;
     }
     // regular visit — nothing to do
@@ -125,14 +130,15 @@ export function AuthReceiver() {
   // app creation: exchange the manifest code for credentials
   useEffect(() => {
     if (mode.kind !== "created" || mode.creds || mode.error) return;
-    const q = new URLSearchParams(window.location.search);
-    const code = q.get("code");
-    if (!code) return;
-    exchangeAppCode(code)
-      .then((creds) => setMode({ kind: "created", creds, error: null }))
+    // the code is carried in the mode itself — clearQuery() already wiped
+    // it from the address bar, so re-reading location.search finds nothing
+    if (!mode.code) return;
+    exchangeAppCode(mode.code)
+      .then((creds) => setMode({ kind: "created", code: mode.code, creds, error: null }))
       .catch((e: unknown) =>
         setMode({
           kind: "created",
+          code: mode.code,
           creds: null,
           error: e instanceof Error ? e.message : "خطای ناشناخته",
         })
@@ -170,11 +176,11 @@ export function AuthReceiver() {
             action="https://github.com/settings/apps/new"
             className="hidden"
           >
-            <input type="hidden" name="manifest" value={JSON.stringify(APP_MANIFEST)} />
+            <input type="hidden" name="manifest" value={manifest.payload} />
             <input
               type="hidden"
               name="state"
-              value="remove-page-manifest"
+              value={APP_MANIFEST_STATE}
             />
           </form>
           <button
@@ -226,7 +232,7 @@ export function AuthReceiver() {
       {mode.kind === "created" && (
         <div className={card}>
           <h2 className="text-sm font-extrabold">
-            اپ «Remove Page Login» روی گیت‌هاب ساخته شد
+            اپ ورود روی گیت‌هاب ساخته شد ✓
           </h2>
           {mode.error ? (
             <p className="mt-2 text-xs font-bold leading-6 text-destructive">{mode.error}</p>
