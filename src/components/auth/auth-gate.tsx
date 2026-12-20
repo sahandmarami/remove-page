@@ -23,10 +23,10 @@ export function AuthGate() {
           <Sparkles className="h-7 w-7 text-white" />
         </span>
         <h2 className="metallic-text mt-4 text-2xl font-extrabold sm:text-3xl">
-          برای شروع، فقط ایمیل لازمه
+          برای شروع، با گیت‌هاب وارد شو
         </h2>
         <p className="mt-2 text-sm font-bold text-soft">
-          ثبت‌نام رایگانه — همه‌ی ابزارها بلافاصله باز می‌شن.
+          بدون ایمیل و رمز — یک توکن گیت‌هاب کافی‌ست؛ همه‌چیز داخل مرورگرت می‌ماند.
         </p>
       </div>
 
@@ -53,11 +53,11 @@ export function AuthGate() {
         className="btn-shine metallic-gradient mt-8 h-13 w-full max-w-xs rounded-2xl text-sm font-extrabold text-white shadow-lg transition-transform hover:brightness-110 active:scale-[0.98]"
       >
         <LogIn className="h-4.5 w-4.5" />
-        شروع رایگان
+        ورود با گیت‌هاب
       </Button>
       <p className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-soft">
         <ShieldCheck className="h-3.5 w-3.5 text-neon" />
-        بدون کارت بانکی · داخل مرورگر · رایگان
+        بدون کارت بانکی · بدون سرور · رایگان
       </p>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AtSign, Loader2, LogIn, LogOut, UserRound } from "lucide-react";
+import { ExternalLink, Github, Loader2, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,12 +30,12 @@ export function AccountButton() {
         aria-label="در حال بررسی نشستی"
         className={`${shell} w-10 sm:w-9`}
       >
-        <UserRound className="h-4 w-4 opacity-50" />
+        <Github className="h-4 w-4 opacity-50" />
       </Button>
     );
   }
 
-  if (!user || !user.email) {
+  if (!user) {
     return (
       <Button
         type="button"
@@ -44,13 +44,13 @@ export function AccountButton() {
         className="btn-shine h-10 shrink-0 rounded-xl metallic-gradient px-3 text-xs font-extrabold text-white shadow-md transition-all hover:brightness-110 active:scale-95 sm:h-9"
       >
         <LogIn className="h-4 w-4" />
-        <span>ورود</span>
-        <span className="hidden sm:inline">/ ثبت‌نام</span>
+        <span>ورود با گیت‌هاب</span>
       </Button>
     );
   }
 
-  const letter = user.email.charAt(0).toUpperCase();
+  const displayName = user.name ?? user.login;
+  const letter = user.login.charAt(0).toUpperCase();
 
   async function handleSignOut() {
     setBusy(true);
@@ -71,14 +71,25 @@ export function AccountButton() {
           aria-label="حساب کاربری"
           className={`${shell} gap-2 px-1.5 sm:px-2`}
         >
-          <span className="metallic-gradient flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-sm">
-            {letter}
-          </span>
+          {user.avatar_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={user.avatar_url}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-white/40"
+              width={28}
+              height={28}
+            />
+          ) : (
+            <span className="metallic-gradient flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-sm">
+              {letter}
+            </span>
+          )}
           <span
             dir="ltr"
             className="hidden max-w-[8rem] truncate text-left text-[11px] font-bold sm:block"
           >
-            {user.email}
+            {user.login}
           </span>
         </Button>
       </DropdownMenuTrigger>
@@ -88,37 +99,52 @@ export function AccountButton() {
         collisionPadding={12}
         className="account-menu min-w-[14rem] overflow-hidden rounded-3xl p-0 shadow-2xl"
       >
-        {/* gradient hero band — avatar + status chip (email moved below) */}
+        {/* gradient hero band — avatar + status chip */}
         <div className="metallic-gradient relative flex items-center gap-3 overflow-hidden px-4 py-3.5">
           <span className="pointer-events-none absolute -left-8 -top-10 h-24 w-24 rounded-full bg-white/15 blur-xl" />
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-2 ring-white/40">
-            {letter}
-          </span>
-          <span
-            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold text-white ${
-              user.email_confirmed_at ? "bg-white/15" : "bg-black/25"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                user.email_confirmed_at ? "bg-neon" : "bg-amber-300"
-              }`}
+          {user.avatar_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={user.avatar_url}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white/40"
+              width={40}
+              height={40}
             />
-            {user.email_confirmed_at ? "ایمیل تایید شده" : "ایمیل تایید نشده"}
-          </span>
+          ) : (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-2 ring-white/40">
+              {letter}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold text-white">{displayName}</p>
+            <span className="mt-0.5 flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-neon" />
+              حساب گیت‌هاب
+            </span>
+          </div>
         </div>
 
-        {/* dark body — email row + logout action pill */}
+        {/* dark body — @login row + profile/logout action pills */}
         <div className="p-2">
           <div className="mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2">
-            <AtSign className="h-3.5 w-3.5 shrink-0 text-white/50" />
+            <Github className="h-3.5 w-3.5 shrink-0 text-white/50" />
             <span
               dir="ltr"
               className="min-w-0 flex-1 truncate text-left text-[11px] font-bold text-white/90"
             >
-              {user.email}
+              @{user.login}
             </span>
           </div>
+          <a
+            href={user.html_url}
+            target="_blank"
+            rel="noreferrer"
+            className="mb-1 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-extrabold text-white/90 transition-all hover:bg-white/10 active:scale-95"
+          >
+            <ExternalLink className="h-4 w-4" />
+            مشاهده پروفایل در گیت‌هاب
+          </a>
           <DropdownMenuItem
             disabled={busy}
             onClick={handleSignOut}

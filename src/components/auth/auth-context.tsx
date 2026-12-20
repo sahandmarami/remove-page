@@ -8,58 +8,57 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import {
+  clearSession,
+  fetchGitHubUser,
+  loadSession,
+  saveSession,
+  type GHSession,
+  type GHUser,
+} from "@/lib/github-auth";
 
-export type AuthModalMode = "login" | "signup" | "verify" | "forgot" | "reset";
+export type AuthModalMode = "login" | "signup";
 
 type AuthContextValue = {
-  user: User | null;
-  session: Session | null;
+  user: GHUser | null;
+  /** the zero-scope GitHub token backing the current session (null when signed out) */
+  token: string | null;
   /** true until the persisted session has been read once (prevents flicker) */
   initializing: boolean;
+  /** validate a fresh GitHub token, persist the session and return the user */
+  signInWithToken: (token: string) => Promise<GHUser>;
   signOut: () => Promise<void>;
   authOpen: boolean;
   authMode: AuthModalMode;
   openAuth: (mode?: AuthModalMode) => void;
   closeAuth: () => void;
-  /** email remembered between the "enter form" and "enter code" steps */
-  pendingEmail: string | null;
-  setPendingEmail: (email: string | null) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<GHSession | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthModalMode>("login");
-  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
+  // restore the persisted GitHub session (instant, offline-friendly)
   useEffect(() => {
-    let alive = true;
+    setSession(loadSession());
+    setInitializing(false);
+  }, []);
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      setSession(data.session);
-      setInitializing(false);
-    });
-
-    // covers: initial session, link confirmations, token refresh, sign-out
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      setInitializing(false);
-    });
-
-    return () => {
-      alive = false;
-      sub.subscription.unsubscribe();
-    };
+  const signInWithToken = useCallback(async (rawToken: string) => {
+    const user = await fetchGitHubUser(rawToken);
+    const next: GHSession = { user, token: rawToken.trim() };
+    saveSession(next);
+    setSession(next);
+    return user;
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    clearSession();
+    setSession(null);
   }, []);
 
   const openAuth = useCallback((mode: AuthModalMode = "login") => {
@@ -72,17 +71,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session?.user ?? null,
-      session,
+      token: session?.token ?? null,
       initializing,
+      signInWithToken,
       signOut,
       authOpen,
       authMode,
       openAuth,
       closeAuth,
-      pendingEmail,
-      setPendingEmail,
     }),
-    [session, initializing, signOut, authOpen, authMode, openAuth, closeAuth, pendingEmail],
+    [session, initializing, signInWithToken, signOut, authOpen, authMode, openAuth, closeAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
