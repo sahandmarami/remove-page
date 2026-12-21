@@ -176,7 +176,7 @@ export function Animator() {
   return (
     <div className="flex flex-col gap-3 pb-2">
       {/* flipbook */}
-      <div className="overflow-hidden rounded-2xl border border-line checker-dark">
+      <div className="overflow-hidden rounded-2xl border border-line checker-light">
         <canvas ref={flipbookRef} width={720} height={440} className="mx-auto block h-auto max-h-[440px] w-full" />
       </div>
 
@@ -237,11 +237,11 @@ export function Animator() {
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={f.thumb} alt={f.name} className="checker-dark h-16 w-16 object-contain" />
-            <span className="absolute right-0.5 top-0.5 rounded bg-black/60 px-1 font-mono text-[9px] text-white" dir="ltr">
+            <img src={f.thumb} alt={f.name} className="checker-light h-16 w-16 object-contain" />
+            <span className="absolute right-0.5 top-0.5 rounded bg-white/90 px-1 font-mono text-[9px] text-foreground" dir="ltr">
               {i + 1}
             </span>
-            <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 bg-black/50 py-0.5">
+            <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 bg-white/85 py-0.5">
               <button
                 type="button"
                 aria-label="دانلود این فریم"
@@ -249,7 +249,7 @@ export function Animator() {
                   e.stopPropagation();
                   void downloadOne(f.id);
                 }}
-                className="rounded p-1 text-white/90 hover:text-cyan-ink"
+                className="rounded p-1 text-foreground/80 hover:text-cyan-ink"
               >
                 <Download className="h-3 w-3" />
               </button>
@@ -260,7 +260,7 @@ export function Animator() {
                   e.stopPropagation();
                   removeFrame(f.id);
                 }}
-                className="rounded p-1 text-white/90 hover:text-rose-ink"
+                className="rounded p-1 text-foreground/80 hover:text-rose-ink"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

@@ -1,7 +1,6 @@
 "use client";
 
-import { Bot, Clapperboard, Eraser, Film, Loader2, Scissors } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Clapperboard, Eraser, Film, Loader2, Scissors } from "lucide-react";
 import { AccountButton } from "@/components/auth/account-button";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { useAuth } from "@/components/auth/auth-context";
@@ -9,7 +8,6 @@ import { BgRemove } from "@/components/studio/bg-remove";
 import { SheetCutter } from "@/components/studio/sheet-cutter";
 import { VideoStudio } from "@/components/studio/video-studio";
 import { Animator } from "@/components/studio/animator";
-import { Assistant } from "@/components/studio/assistant";
 import { useFrameStore, useUiStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +19,6 @@ const TABS = [
   { id: "sheet", icon: Scissors, label: "برش شیت" },
   { id: "video", icon: Film, label: "ویدیو و گیف" },
   { id: "anim", icon: Clapperboard, label: "انیماتور" },
-  { id: "ai", icon: Bot, label: "دستیار" },
 ] as const;
 
 export default function Home() {
@@ -66,7 +63,6 @@ export default function Home() {
               </span>
             )}
             <AccountButton />
-            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -83,7 +79,7 @@ export default function Home() {
         ) : (
           <>
             {/* segmented tool switcher */}
-            <nav className="mb-3 grid grid-cols-5 gap-1 rounded-2xl border border-line bg-surface p-1.5 sm:gap-2 sm:p-2">
+            <nav className="mb-3 grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1.5 sm:gap-2 sm:p-2">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -107,7 +103,6 @@ export default function Home() {
             {tab === "sheet" && <SheetCutter />}
             {tab === "video" && <VideoStudio />}
             {tab === "anim" && <Animator />}
-            {tab === "ai" && <Assistant />}
           </>
         )}
       </main>

@@ -422,12 +422,12 @@ export function SheetCutter() {
               <img
                 src={t.thumb}
                 alt={`کادر ${t.index + 1}`}
-                className="checker-dark aspect-square w-full object-contain"
+                className="checker-light aspect-square w-full object-contain"
               />
-              <span className="absolute right-1 top-1 rounded bg-black/60 px-1 font-mono text-[10px] text-white" dir="ltr">
+              <span className="absolute right-1 top-1 rounded bg-white/90 px-1 font-mono text-[10px] text-foreground" dir="ltr">
                 {t.index + 1}
               </span>
-              <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-black/45 py-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+              <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-white/85 py-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                 <button
                   type="button"
                   aria-label="دانلود"
@@ -435,7 +435,7 @@ export function SheetCutter() {
                     e.stopPropagation();
                     void downloadOne(boxes[t.index], t.index);
                   }}
-                  className="rounded p-1 text-white/90 hover:text-cyan-ink"
+                  className="rounded p-1 text-foreground/80 hover:text-cyan-ink"
                 >
                   <Download className="h-3.5 w-3.5" />
                 </button>
@@ -447,7 +447,7 @@ export function SheetCutter() {
                     setBoxes((prev) => prev.filter((x) => x.id !== t.id));
                     if (selectedId === t.id) setSelectedId(null);
                   }}
-                  className="rounded p-1 text-white/90 hover:text-rose-ink"
+                  className="rounded p-1 text-foreground/80 hover:text-rose-ink"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -473,7 +473,7 @@ export function SheetCutter() {
             )}
             برش و افزودن به انیماتور
             {boxes.length > 0 && (
-              <span className="rounded-md bg-black/25 px-1.5 py-0.5 text-xs tabular-nums">
+              <span className="rounded-md bg-white/25 px-1.5 py-0.5 text-xs tabular-nums">
                 {boxes.length}
               </span>
             )}

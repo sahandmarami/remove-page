@@ -2,34 +2,23 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-  ExternalLink,
-  Github,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { Github, Loader2, ShieldCheck, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth/auth-context";
-import { GH_OAUTH_WORKER, GH_TOKEN_URL } from "@/lib/github-auth";
 
 /** static-export basePath — empty in dev */
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-const STEPS = [
-  "روی «ساخت توکن در گیت‌هاب» بزن تا صفحه‌ی ساخت توکن باز شود.",
-  "هیچ تیک دسترسی‌ای لازم نیست — همه را خالی بگذار و Generate token را بزن.",
-  "توکن ساخته‌شده (ghp_… یا github_pat_…) را کپی کن و همین‌جا وارد کن.",
+const POINTS = [
+  "پنجره‌ی ورود گیت‌هاب باز می‌شود — فقط یک بار روی Authorize بزن.",
+  "هیچ دسترسی‌ای به ریپوها گرفته نمی‌شود؛ فقط هویت عمومی‌ات خوانده می‌شود.",
+  "نشست فقط داخل مرورگر خودت ذخیره می‌شود — نه ایمیل، نه رمز، نه توکن دستی.",
 ] as const;
 
-/** single-step GitHub login: create a zero-scope token on GitHub, paste it here.
- *  the token is validated against api.github.com and stored only in the browser */
+/** GitHub-only login: one click opens the OAuth popup; the session lives in the browser */
 export function AuthModal() {
-  const { authOpen, closeAuth, signInWithToken, signInWithPopup } = useAuth();
-  const [token, setToken] = useState("");
+  const { authOpen, closeAuth, signInWithPopup } = useAuth();
   const [busy, setBusy] = useState(false);
-  const [popupBusy, setPopupBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function close() {
@@ -37,29 +26,8 @@ export function AuthModal() {
     setError(null);
   }
 
-  async function doLogin(e: React.FormEvent) {
-    e.preventDefault();
-    const t = token.trim();
-    if (!t) {
-      setError("توکن را همین‌جا وارد کن — چیزی paste نشده");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const u = await signInWithToken(t);
-      toast.success(`خوش آمدی، ${u.login}!`);
-      setToken("");
-      closeAuth();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "ورود ناموفق بود — دوباره امتحان کن");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function doPopupLogin() {
-    setPopupBusy(true);
+    setBusy(true);
     setError(null);
     try {
       const u = await signInWithPopup();
@@ -68,7 +36,7 @@ export function AuthModal() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "ورود ناموفق بود — دوباره امتحان کن");
     } finally {
-      setPopupBusy(false);
+      setBusy(false);
     }
   }
 
@@ -97,24 +65,27 @@ export function AuthModal() {
             type="button"
             onClick={close}
             aria-label="بستن"
-            className="absolute end-3 top-3 rounded-full bg-black/20 p-1.5 text-white/90 transition-colors hover:bg-black/40"
+            className="absolute end-3 top-3 rounded-full bg-white/20 p-1.5 text-white ring-1 ring-white/30 transition-colors hover:bg-white/40"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-4 p-5">
-          {/* step-by-step guide */}
-          <ol className="space-y-1.5 rounded-2xl border border-line bg-chip px-3.5 py-3">
-            {STEPS.map((s, i) => (
-              <li key={i} className="flex items-start gap-2 text-[11px] font-bold leading-5 text-soft">
-                <span className="metallic-gradient mt-0.5 grid h-4.5 w-4.5 shrink-0 place-items-center rounded-full text-[9px] font-extrabold text-white">
-                  {i + 1}
-                </span>
-                {s}
-              </li>
-            ))}
-          </ol>
+          {/* the one and only login path — GitHub OAuth popup */}
+          <button
+            type="button"
+            onClick={doPopupLogin}
+            disabled={busy}
+            className="btn-shine metallic-gradient flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+          >
+            {busy ? (
+              <Loader2 className="h-4.5 w-4.5 animate-spin" />
+            ) : (
+              <Github className="h-4.5 w-4.5" />
+            )}
+            {busy ? "در حال ورود…" : "ورود سریع با گیت‌هاب"}
+          </button>
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] font-bold leading-5 text-destructive">
@@ -123,69 +94,18 @@ export function AuthModal() {
             </div>
           )}
 
-          <form onSubmit={doLogin} className="space-y-3.5">
-            {/* one-click popup login — visible only when an OAuth relay is deployed */}
-            {GH_OAUTH_WORKER && (
-              <button
-                type="button"
-                onClick={doPopupLogin}
-                disabled={popupBusy || busy}
-                className="btn-shine metallic-gradient flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
-              >
-                {popupBusy ? (
-                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                ) : (
-                  <Github className="h-4.5 w-4.5" />
-                )}
-                ورود سریع با گیت‌هاب
-              </button>
-            )}
+          {/* what happens on login */}
+          <ul className="space-y-2 rounded-2xl border border-line bg-chip px-3.5 py-3">
+            {POINTS.map((p, i) => (
+              <li key={i} className="flex items-start gap-2 text-[11px] font-bold leading-5 text-soft">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neon" />
+                {p}
+              </li>
+            ))}
+          </ul>
 
-            {/* open the token-creation page */}
-            <a
-              href={GH_TOKEN_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-shine metallic-gradient flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98]"
-            >
-              <Github className="h-4.5 w-4.5" />
-              ساخت توکن در گیت‌هاب
-              <ExternalLink className="h-3.5 w-3.5 opacity-70" />
-            </a>
-
-            {/* paste the token */}
-            <div className="relative">
-              <KeyRound className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-soft" />
-              <input
-                dir="ltr"
-                type="password"
-                inputMode="text"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="ghp_… / github_pat_…"
-                autoComplete="off"
-                spellCheck={false}
-                className="h-11 w-full rounded-xl border border-line bg-chip px-3 pe-10 text-left text-xs font-bold outline-none transition-colors placeholder:text-soft/60 focus:border-cyan-line"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="btn-shine flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-extrabold shadow-md transition-all hover:border-cyan-line hover:text-cyan-ink active:scale-[0.98] disabled:opacity-60"
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="h-4 w-4" />
-              )}
-              ورود به استودیو
-            </button>
-          </form>
-
-          <p className="flex items-start gap-1.5 text-[10px] font-bold leading-4 text-soft">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neon" />
-            این توکن فقط هویت عمومی‌ات را می‌خواند، فقط با api.github.com صحبت می‌کند و فقط داخل مرورگر خودت ذخیره می‌شود.
+          <p className="text-center text-[10px] font-bold leading-4 text-soft">
+            ورود فقط با حساب گیت‌هاب انجام می‌شود — سریع‌تر و امن‌تر از توکن دستی.
           </p>
         </div>
       </DialogContent>

@@ -220,7 +220,7 @@ export function BgRemove() {
             </button>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-line checker-dark">
+          <div className="relative overflow-hidden rounded-2xl border border-line checker-light">
             {result ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img

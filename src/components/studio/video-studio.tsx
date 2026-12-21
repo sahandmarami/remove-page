@@ -420,7 +420,7 @@ export function VideoStudio() {
       ) : (
         <>
           {/* live preview */}
-          <div className="relative overflow-hidden rounded-2xl border border-line checker-dark">
+          <div className="relative overflow-hidden rounded-2xl border border-line checker-light">
             <canvas
               ref={previewCanvasRef}
               width={720}

@@ -345,7 +345,7 @@ export function MaskEditor({
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-          <div className="rounded-xl border border-line checker-dark overflow-hidden flex items-center justify-center min-h-[300px] p-2">
+          <div className="rounded-xl border border-line checker-light overflow-hidden flex items-center justify-center min-h-[300px] p-2">
             <canvas
               ref={attachCanvas}
               className="max-w-full max-h-[420px] object-contain touch-none"

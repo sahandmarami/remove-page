@@ -51,10 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0c0d16" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f6fc" },
-  ],
+  themeColor: "#f7f6fc",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -71,7 +68,7 @@ export default function RootLayout({
         {/* preload the two self-hosted fonts (React hoists these to <head>) */}
         <link rel="preload" href="/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/orbitron.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+        <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
           <AuthProvider>
             {children}
             <AuthModal />

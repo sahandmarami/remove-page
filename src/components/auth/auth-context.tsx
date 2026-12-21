@@ -10,7 +10,6 @@ import {
 } from "react";
 import {
   clearSession,
-  fetchGitHubUser,
   loadSession,
   openGitHubPopup,
   saveSession,
@@ -26,9 +25,7 @@ type AuthContextValue = {
   token: string | null;
   /** true until the persisted session has been read once (prevents flicker) */
   initializing: boolean;
-  /** validate a fresh GitHub token, persist the session and return the user */
-  signInWithToken: (token: string) => Promise<GHUser>;
-  /** one-click popup login via the OAuth relay (only wired when GH_OAUTH_WORKER is set) */
+  /** one-click popup login via GitHub's authorize page (relay only for code exchange) */
   signInWithPopup: () => Promise<GHUser>;
   signOut: () => Promise<void>;
   authOpen: boolean;
@@ -49,14 +46,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setSession(loadSession());
     setInitializing(false);
-  }, []);
-
-  const signInWithToken = useCallback(async (rawToken: string) => {
-    const user = await fetchGitHubUser(rawToken);
-    const next: GHSession = { user, token: rawToken.trim() };
-    saveSession(next);
-    setSession(next);
-    return user;
   }, []);
 
   const signInWithPopup = useCallback(async () => {
@@ -83,7 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: session?.user ?? null,
       token: session?.token ?? null,
       initializing,
-      signInWithToken,
       signInWithPopup,
       signOut,
       authOpen,
@@ -91,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       openAuth,
       closeAuth,
     }),
-    [session, initializing, signInWithToken, signInWithPopup, signOut, authOpen, authMode, openAuth, closeAuth],
+    [session, initializing, signInWithPopup, signOut, authOpen, authMode, openAuth, closeAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

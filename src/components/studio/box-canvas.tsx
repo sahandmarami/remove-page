@@ -556,7 +556,7 @@ function BoxCanvasImpl({ image, boxes, selectedId, onSelect, onChange }: BoxCanv
       ref={wrapRef}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      className="relative h-full min-h-[340px] w-full overflow-hidden rounded-xl border border-line checker-dark outline-none focus-visible:ring-2 focus-visible:ring-cyan-line-strong"
+      className="relative h-full min-h-[340px] w-full overflow-hidden rounded-xl border border-line checker-light outline-none focus-visible:ring-2 focus-visible:ring-cyan-line-strong"
     >
       <canvas
         ref={canvasRef}

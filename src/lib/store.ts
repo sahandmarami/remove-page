@@ -111,10 +111,10 @@ export const useFrameStore = create<FrameState>((set) => ({
 }));
 
 /* ------------------------------------------------------------------ */
-/* UI state — active tool tab (shared so the AI assistant can switch)  */
+/* UI state — active tool tab                                          */
 /* ------------------------------------------------------------------ */
 
-export type TabId = "remove" | "sheet" | "video" | "anim" | "ai";
+export type TabId = "remove" | "sheet" | "video" | "anim";
 
 interface UiState {
   activeTab: TabId;
@@ -124,80 +124,4 @@ interface UiState {
 export const useUiStore = create<UiState>((set) => ({
   activeTab: "remove",
   setActiveTab: (activeTab) => set({ activeTab }),
-}));
-
-/* ------------------------------------------------------------------ */
-/* AI assistant — BYOK (bring your own key) chat with real tools       */
-/* ------------------------------------------------------------------ */
-
-export interface AiSettings {
-  mode: "free" | "byok";
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-}
-
-export interface UiMessage {
-  role: "user" | "assistant";
-  content: string;
-  tools?: string[];
-}
-
-const AI_LS_KEY = "rp-ai-settings";
-const DEFAULT_AI_SETTINGS: AiSettings = {
-  mode: "free",
-  baseUrl: "",
-  apiKey: "",
-  model: "",
-};
-
-function loadAiSettings(): AiSettings {
-  if (typeof window === "undefined") return DEFAULT_AI_SETTINGS;
-  try {
-    const raw = localStorage.getItem(AI_LS_KEY);
-    if (!raw) return DEFAULT_AI_SETTINGS;
-    const p = JSON.parse(raw) as Partial<AiSettings>;
-    // saved keys without `mode` (old version) → BYOK
-    if (
-      typeof p.baseUrl === "string" &&
-      typeof p.apiKey === "string" &&
-      typeof p.model === "string" &&
-      p.apiKey
-    ) {
-      return { mode: "byok", baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model };
-    }
-    if (p.mode === "free" && typeof p.model === "string" && p.model) {
-      return { mode: "free", baseUrl: "", apiKey: "", model: p.model };
-    }
-  } catch {
-    /* corrupted → defaults */
-  }
-  return DEFAULT_AI_SETTINGS;
-}
-
-interface AssistantState {
-  aiSettings: AiSettings;
-  saveAiSettings: (s: AiSettings) => void;
-  messages: UiMessage[];
-  pushMessage: (m: UiMessage) => void;
-  clearMessages: () => void;
-  aiBusy: boolean;
-  setAiBusy: (b: boolean) => void;
-}
-
-export const useAssistantStore = create<AssistantState>((set) => ({
-  aiSettings: loadAiSettings(),
-  saveAiSettings: (s) => {
-    try {
-      localStorage.setItem(AI_LS_KEY, JSON.stringify(s));
-    } catch {
-      /* private mode — keep in memory only */
-    }
-    set({ aiSettings: s });
-  },
-  messages: [],
-  pushMessage: (m) => set((s) => ({ messages: [...s.messages, m] })),
-  clearMessages: () => set({ messages: [] }),
-  aiBusy: false,
-  setAiBusy: (aiBusy) => set({ aiBusy }),
 }));

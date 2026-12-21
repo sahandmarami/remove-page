@@ -13,7 +13,7 @@ import {
 import { useAuth } from "@/components/auth/auth-context";
 
 /** header account widget: compact login button when signed out, avatar menu when in.
- *  heights match ThemeToggle (h-10 mobile / h-9 desktop) so the header stays aligned */
+ *  heights match the header controls (h-10 mobile / h-9 desktop) so the header stays aligned */
 export function AccountButton() {
   const { user, initializing, openAuth, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -125,13 +125,13 @@ export function AccountButton() {
           </div>
         </div>
 
-        {/* dark body — @login row + profile/logout action pills */}
+        {/* body — @login row + profile/logout action pills */}
         <div className="p-2">
-          <div className="mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2">
-            <Github className="h-3.5 w-3.5 shrink-0 text-white/50" />
+          <div className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-chip px-2.5 py-2">
+            <Github className="h-3.5 w-3.5 shrink-0 text-soft" />
             <span
               dir="ltr"
-              className="min-w-0 flex-1 truncate text-left text-[11px] font-bold text-white/90"
+              className="min-w-0 flex-1 truncate text-left text-[11px] font-bold text-foreground/90"
             >
               @{user.login}
             </span>
@@ -140,7 +140,7 @@ export function AccountButton() {
             href={user.html_url}
             target="_blank"
             rel="noreferrer"
-            className="mb-1 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-extrabold text-white/90 transition-all hover:bg-white/10 active:scale-95"
+            className="mb-1 flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-chip px-3 py-2.5 text-xs font-extrabold text-foreground transition-all hover:border-cyan-line hover:bg-cyan-tint active:scale-95"
           >
             <ExternalLink className="h-4 w-4" />
             مشاهده پروفایل در گیت‌هاب
