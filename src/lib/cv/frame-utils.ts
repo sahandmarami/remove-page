@@ -172,10 +172,35 @@ export function extFor(type: string): string {
   return "img";
 }
 
+/**
+ * SPRITE ALIGNMENT (step 4 of the sprite pipeline):
+ * puts every frame on an identical uniform canvas, anchored BOTTOM-CENTER,
+ * so feet/legs sit on the same baseline in all frames and the animation
+ * plays without jitter in Godot / Unity / Phaser.
+ * No resampling happens (1:1 paste) — pixel art stays crisp.
+ */
+export function uniformFramesBottom<T extends { canvas: HTMLCanvasElement }>(
+  frames: T[]
+): T[] {
+  if (frames.length <= 1) return frames;
+  const cellW = Math.max(...frames.map((f) => f.canvas.width));
+  const cellH = Math.max(...frames.map((f) => f.canvas.height));
+  return frames.map((f) => {
+    if (f.canvas.width === cellW && f.canvas.height === cellH) return f;
+    const c = createCanvas(cellW, cellH);
+    const ctx = c.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false; // 1:1 paste — keep pixel edges sharp
+    ctx.drawImage(f.canvas, Math.floor((cellW - f.canvas.width) / 2), cellH - f.canvas.height);
+    return { ...f, canvas: c };
+  });
+}
+
 export interface SheetBuildOptions {
   columns: number;
   spacing: number;
   background: "transparent" | "white" | "black" | "slate";
+  /** cell alignment for frames smaller than the cell (default "center") */
+  align?: "bottom" | "center";
 }
 
 export function buildSpriteSheet(
@@ -210,9 +235,13 @@ export function buildSpriteSheet(
     const row = Math.floor(i / columns);
     const ox = spacing + col * (cellW + spacing);
     const oy = spacing + row * (cellH + spacing);
-    // center inside the cell
+    // cell alignment: bottom-center keeps feet on one baseline across the
+    // sheet (animation-safe), center is the classic look
+    const alignBottom = options.align === "bottom";
     const dx = ox + Math.floor((cellW - f.canvas.width) / 2);
-    const dy = oy + Math.floor((cellH - f.canvas.height) / 2);
+    const dy = alignBottom
+      ? oy + (cellH - f.canvas.height)
+      : oy + Math.floor((cellH - f.canvas.height) / 2);
     ctx.drawImage(f.canvas, dx, dy);
   });
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Grid3X3, Image as ImageIcon, Pause, Play, SkipBack, SkipForward, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useFrameStore } from "@/lib/store";
-import { buildSpriteSheet, canvasToBlob, downloadFramesZip, fitInto, saveBlob } from "@/lib/cv/frame-utils";
+import { buildSpriteSheet, canvasToBlob, downloadFramesZip, saveBlob } from "@/lib/cv/frame-utils";
 import { cn } from "@/lib/utils";
 
 export function Animator() {
@@ -29,6 +29,9 @@ export function Animator() {
   );
 
   // ---------- flipbook ----------
+  // all frames share ONE common scale (fit of the largest frame) and are
+  // anchored BOTTOM-CENTER — so feet stay on the same line and playback
+  // never jitters even when frame canvases differ in size
   const drawFlipbook = useCallback(
     (idx: number) => {
       const canvas = flipbookRef.current;
@@ -37,8 +40,16 @@ export function Animator() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const frame = frames[idx];
       if (!frame) return;
-      const fit = fitInto(frame.w, frame.h, canvas.width, canvas.height);
-      ctx.drawImage(frame.canvas, fit.x, fit.y, fit.w, fit.h);
+      let refW = 1;
+      let refH = 1;
+      for (const f of frames) {
+        refW = Math.max(refW, f.w);
+        refH = Math.max(refH, f.h);
+      }
+      const scale = Math.min(canvas.width / refW, canvas.height / refH);
+      const fw = frame.w * scale;
+      const fh = frame.h * scale;
+      ctx.drawImage(frame.canvas, (canvas.width - fw) / 2, canvas.height - fh, fw, fh);
     },
     [frames]
   );
@@ -103,7 +114,7 @@ export function Animator() {
     try {
       const { canvas } = buildSpriteSheet(
         frames.map((f) => ({ canvas: f.canvas, name: f.name })),
-        { columns, spacing: 2, background: "transparent" }
+        { columns, spacing: 2, background: "transparent", align: "bottom" }
       );
       const { blob } = await canvasToBlob(canvas, "image/png", 1);
       const res = await saveBlob(blob, "spritesheet.png");

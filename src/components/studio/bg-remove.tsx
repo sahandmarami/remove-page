@@ -176,6 +176,10 @@ export function BgRemove() {
               </p>
             </div>
 
+            <p className="relative max-w-xs text-center text-[10px] font-bold leading-4 text-soft">
+              حذف فقط از لبه‌ی تصویر انجام می‌شود — هیچ بخش تیره‌ی داخل سوژه پاک نمی‌شود و حفره‌ی بین پایه‌ها هم شفاف می‌شود.
+            </p>
+
             <span className="btn-shine relative flex items-center gap-2 rounded-2xl metallic-gradient px-6 py-3 text-sm font-extrabold text-white shadow-lg transition-transform group-hover:scale-105 group-active:scale-95">
               <ImageUp className="h-4.5 w-4.5" />
               انتخاب فایل

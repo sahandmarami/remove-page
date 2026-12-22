@@ -603,6 +603,11 @@ export function removeBackground(
   if (opts.removeHoles) {
     const holeVisited = new Uint8Array(total);
     const cap = (opts.holeMaxPercent / 100) * total;
+    // SPRITE GAP RULE: a real gap between tower/tripod legs is essentially
+    // pure background color — it gets a much larger allowance so big gaps
+    // are punched out too. Holes whose color drifts from the background
+    // (clothing, artwork) keep the small protective cap.
+    const pureCap = Math.max(cap, total * 0.3);
     for (let p = 0; p < total; p++) {
       if (removed[p] || holeVisited[p]) continue;
       if (fgConfidence(od, p, clusters) > opts.tolerance * 0.92) continue;
@@ -635,7 +640,10 @@ export function removeBackground(
       // out — this is what keeps garments intact. Regions that DO touch the
       // border are only punched when they are essentially pure background
       // color (patches fenced off by guide lines right up to the frame edge).
-      const underCap = region.length <= cap;
+      // Near-pure-background enclosed regions (maxConf very low) are real
+      // gaps between legs — they use the large pureCap instead.
+      const capFor = maxConf <= opts.tolerance * 0.45 ? pureCap : cap;
+      const underCap = region.length <= capFor;
       if (underCap && (!touchesBorder || maxConf <= opts.tolerance * 0.3)) {
         for (const rp of region) {
           od[rp * 4 + 3] = 0;

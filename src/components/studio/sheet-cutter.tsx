@@ -25,6 +25,7 @@ import {
   frameName,
   makeThumb,
   saveBlob,
+  uniformFramesBottom,
 } from "@/lib/cv/frame-utils";
 import { loadImageToCanvas } from "@/lib/cv/video-extract";
 import type { RGB } from "@/lib/cv/color-utils";
@@ -186,7 +187,9 @@ export function SheetCutter() {
         });
         await new Promise((r) => setTimeout(r, 0));
       }
-      addFrames(inputs);
+      // SPRITE ALIGNMENT: uniform canvas + bottom-center anchor for every
+      // frame — legs stay on one baseline, playback never jitters
+      addFrames(uniformFramesBottom(inputs));
       toast.success(`${inputs.length} برش به انیماتور اضافه شد`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "برش ناموفق بود");
